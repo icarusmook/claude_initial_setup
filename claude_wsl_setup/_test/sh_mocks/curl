@@ -1,0 +1,14 @@
+#!/bin/bash
+echo "[curl] $*" >> "${MOCK_CALLS:-/dev/null}"
+case "$*" in
+    *nvm-sh/nvm*install.sh*)
+        # this output gets piped into bash by the setup script
+        cat <<'SCRIPT'
+mkdir -p "$HOME/.nvm"
+cp "$MOCKS_SRC/nvm.sh" "$HOME/.nvm/nvm.sh"
+echo "=> (mock) nvm installed to $HOME/.nvm"
+SCRIPT
+        ;;
+    *) echo "(mock curl) $*" ;;
+esac
+exit 0

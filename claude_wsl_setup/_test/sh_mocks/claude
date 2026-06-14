@@ -1,0 +1,12 @@
+#!/bin/bash
+echo "[claude] $*" >> "${MOCK_CALLS:-/dev/null}"
+case "$1" in
+    --version) echo "1.0.50 (Claude Code)" ;;
+    mcp)
+        case "$2" in
+            list) [ -f "$HOME/.claude_mcp_state" ] && cat "$HOME/.claude_mcp_state" ;;
+            add)  echo "$3: (mock)" >> "$HOME/.claude_mcp_state"
+                  echo "(mock) mcp server added: $3" ;;
+        esac ;;
+esac
+exit 0

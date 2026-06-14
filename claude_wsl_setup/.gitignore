@@ -1,0 +1,8 @@
+# generated test artifacts (recreated on every harness run)
+_test/calls_*.log
+_test/state_*.tmp
+_test/fake_appdata/
+_test/home_U*/
+_test/scen_bin_U*/
+_test/safe_bin/
+claude_setup_log.txt

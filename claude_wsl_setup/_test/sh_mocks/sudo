@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "[sudo] $*" >> "${MOCK_CALLS:-/dev/null}"
+exec "$@"

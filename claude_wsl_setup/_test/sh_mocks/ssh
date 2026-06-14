@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "[ssh] $*" >> "${MOCK_CALLS:-/dev/null}"
+echo "Hi testuser! You've successfully authenticated, but GitHub does not provide shell access."
+exit 1

@@ -1,0 +1,9 @@
+# Windows scripts: CRLF
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Linux/WSL scripts: LF
+*.sh   text eol=lf
+
+# Docs: auto
+*.md   text eol=lf

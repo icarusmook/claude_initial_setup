@@ -1,0 +1,8 @@
+#!/bin/bash
+echo "[npm] $*" >> "${MOCK_CALLS:-/dev/null}"
+if [ "$1" = "--version" ]; then echo "10.9.0"; exit 0; fi
+if [ "$1" = "install" ] && echo "$*" | grep -q "claude-code"; then
+    cp "$MOCKS_SRC/claude" "$SCEN_BIN/claude"; chmod +x "$SCEN_BIN/claude"
+    echo "(mock) @anthropic-ai/claude-code installed"
+fi
+exit 0

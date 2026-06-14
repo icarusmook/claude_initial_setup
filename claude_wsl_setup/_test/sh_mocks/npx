@@ -1,0 +1,10 @@
+#!/bin/bash
+echo "[npx] $*" >> "${MOCK_CALLS:-/dev/null}"
+if echo "$*" | grep -q "server-filesystem"; then
+    # simulate the package being cached, then run "forever" until killed
+    d="$HOME/.npm/_npx/cafe01/node_modules/@modelcontextprotocol/server-filesystem/dist"
+    mkdir -p "$d"; touch "$d/index.js"
+    echo "(mock) filesystem MCP server running"
+    sleep 30
+fi
+exit 0

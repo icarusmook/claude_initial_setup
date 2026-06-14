@@ -1,0 +1,16 @@
+#!/bin/bash
+echo "[gh] $*" >> "${MOCK_CALLS:-/dev/null}"
+if [ "$1" = "--version" ]; then echo "gh version 2.62.0 (2025-01-01)"; exit 0; fi
+if [ "$1" = "auth" ] && [ "$2" = "status" ]; then
+    if [ -f "$HOME/.gh_logged_in" ]; then
+        echo "  Logged in to github.com account testuser (keyring)"
+        exit 0
+    fi
+    exit 1
+fi
+if [ "$1" = "auth" ] && [ "$2" = "login" ]; then
+    touch "$HOME/.gh_logged_in"
+    echo "(mock) gh auth login completed"
+    exit 0
+fi
+exit 0

@@ -1,0 +1,22 @@
+#!/bin/bash
+echo "[apt] $*" >> "${MOCK_CALLS:-/dev/null}"
+case "$1" in
+    update)  echo "(mock) apt update done"; exit 0 ;;
+    upgrade) echo "(mock) apt upgrade done"; exit 0 ;;
+    install)
+        shift
+        for p in "$@"; do
+            case "$p" in
+                -y) ;;
+                curl) cp "$MOCKS_SRC/curl" "$SCEN_BIN/curl"; chmod +x "$SCEN_BIN/curl"
+                      echo "(mock) installed curl" ;;
+                git)  ln -sf "$REAL_GIT" "$SCEN_BIN/git"
+                      echo "(mock) installed git" ;;
+                gh)   cp "$MOCKS_SRC/gh" "$SCEN_BIN/gh"; chmod +x "$SCEN_BIN/gh"
+                      echo "(mock) installed gh" ;;
+                *)    echo "(mock) installed $p" ;;
+            esac
+        done
+        exit 0 ;;
+esac
+exit 0

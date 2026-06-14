@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>샌드박스 테스트 방법 — Claude Code 초기 세팅 스크립트</title>
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --ink: #1f2328; --muted: #57606a;
+    --accent: #0969da; --ok: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+    --code-bg: #1f2328; --code-ink: #e6edf3; --line: #d0d7de;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg); color: var(--ink);
+    margin: 0; padding: 24px; line-height: 1.65;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header {
+    background: linear-gradient(135deg, #0969da 0%, #218bff 60%, #54aeff 100%);
+    color: #fff; border-radius: 14px; padding: 36px 32px; margin-bottom: 24px;
+  }
+  header h1 { margin: 0 0 8px; font-size: 1.7em; }
+  header p { margin: 0; opacity: .92; }
+  section {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 26px 30px; margin-bottom: 20px;
+  }
+  h2 { margin-top: 0; font-size: 1.25em; border-bottom: 2px solid var(--line); padding-bottom: 10px; }
+  h2 .num {
+    display: inline-block; background: var(--accent); color: #fff;
+    width: 30px; height: 30px; border-radius: 50%; text-align: center;
+    line-height: 30px; margin-right: 10px; font-size: .85em;
+  }
+  h3 { font-size: 1.02em; margin: 22px 0 8px; }
+  code {
+    background: #eff2f5; border: 1px solid var(--line); border-radius: 5px;
+    padding: 1px 6px; font-family: Consolas, "D2Coding", monospace; font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-family: Consolas, "D2Coding", monospace;
+    font-size: .88em; line-height: 1.55;
+  }
+  pre code { background: none; border: none; color: inherit; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .93em; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #eff2f5; }
+  .pill {
+    display: inline-block; border-radius: 20px; padding: 1px 11px;
+    font-size: .82em; font-weight: 600; white-space: nowrap;
+  }
+  .pill.ok   { background: #dafbe1; color: var(--ok); }
+  .pill.bad  { background: #ffebe9; color: var(--bad); }
+  .pill.warn { background: #fff8c5; color: var(--warn); }
+  .callout {
+    border-left: 4px solid var(--accent); background: #ddf4ff;
+    border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 14px 0;
+  }
+  .callout.red { border-color: var(--bad); background: #ffebe9; }
+  .callout.yellow { border-color: var(--warn); background: #fff8c5; }
+  /* 다이어그램 */
+  .diagram { display: flex; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+  .dcol { flex: 1 1 280px; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .dcol .dhead { padding: 10px 14px; font-weight: 700; color: #fff; }
+  .dcol.real .dhead { background: var(--bad); }
+  .dcol.sand .dhead { background: var(--ok); }
+  .dcol ul { margin: 10px 0; padding: 0 14px 6px 30px; font-size: .92em; }
+  .dcol li { margin: 5px 0; }
+  .flow { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; margin: 16px 0; }
+  .fbox {
+    background: #eff2f5; border: 1.5px solid var(--line); border-radius: 9px;
+    padding: 10px 14px; font-size: .88em; flex: 1 1 150px; text-align: center;
+  }
+  .fbox b { display: block; margin-bottom: 3px; }
+  .farrow { align-self: center; padding: 0 8px; color: var(--muted); font-size: 1.2em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .mini {
+    border: 1px solid var(--line); border-radius: 9px; padding: 12px 16px; font-size: .92em;
+  }
+  .mini b.t { color: var(--accent); }
+  footer { text-align: center; color: var(--muted); font-size: .85em; padding: 12px 0 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>&#127963;&#65039; 샌드박스 테스트 방법</h1>
+  <p>Claude Code 초기 세팅 스크립트 3종을 — 실제 시스템을 전혀 건드리지 않고 — "처음 세팅하는 PC"처럼 테스트하는 방법</p>
+</header>
+
+<section>
+  <h2><span class="num">1</span>왜 샌드박스가 필요한가?</h2>
+  <p>
+    세팅 스크립트는 <b>아무것도 설치되지 않은 새 PC</b>에서 돌아가는 게 목적입니다.
+    그런데 개발하는 내 PC에는 이미 WSL, Ubuntu, Node, Claude가 전부 설치되어 있어서
+    그냥 실행하면 모든 단계가 "이미 설치됨 → 건너뜀"이 되어 버립니다.
+    설치 경로의 버그는 영영 발견할 수 없습니다.
+  </p>
+  <p>
+    가상머신을 쓸 수도 있지만 무겁고 느립니다. 대신 <b>스크립트가 호출하는 외부 명령을
+    전부 가짜(mock)로 바꿔치기</b>하면, 내 PC에서 "새 PC인 척" 시뮬레이션할 수 있습니다.
+  </p>
+
+  <div class="diagram">
+    <div class="dcol real">
+      <div class="dhead">&#10060; 그냥 실행하면</div>
+      <ul>
+        <li><code>reg add</code> → <b>진짜 레지스트리 변경</b></li>
+        <li><code>wsl --install</code> → <b>진짜 WSL 재설치</b></li>
+        <li><code>taskkill Claude.exe</code> → <b>쓰던 Claude 강제 종료</b></li>
+        <li><code>%APPDATA%</code> config → <b>내 MCP 설정 덮어씀</b></li>
+        <li>전부 "이미 설치됨"이라 설치 경로 테스트 불가</li>
+      </ul>
+    </div>
+    <div class="dcol sand">
+      <div class="dhead">&#9989; 샌드박스에서 실행하면</div>
+      <ul>
+        <li>가짜 <code>reg</code>가 받아서 <b>기록만 남김</b></li>
+        <li>가짜 <code>wsl</code>이 "설치 시작했다"고 응답만</li>
+        <li>가짜 <code>taskkill</code> — 아무것도 안 죽임</li>
+        <li><code>APPDATA</code>/<code>HOME</code>을 가짜 폴더로 교체</li>
+        <li>환경변수로 "새 PC / 일부 설치됨" 상태 자유 설정</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>핵심 원리: PATH 가로채기</h2>
+  <p>
+    OS는 <code>wsl</code> 같은 명령을 실행할 때 <b>PATH 환경변수의 폴더를 앞에서부터 순서대로</b> 뒤집니다.
+    그래서 가짜 명령이 든 폴더를 PATH <b>맨 앞에</b> 끼워넣으면, 스크립트는 수정 없이
+    그대로 실행해도 진짜 대신 가짜가 호출됩니다.
+  </p>
+  <div class="flow">
+    <div class="fbox"><b>1_windows_setup.bat</b>(수정 없이 그대로)</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b><code>wsl -l -v</code> 호출</b>PATH 순서대로 검색</div>
+    <div class="farrow">→</div>
+    <div class="fbox" style="border-color:#1a7f37;background:#dafbe1"><b>_test\mocks\wsl.exe</b>가짜가 먼저 발견됨!</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>시나리오 응답</b>MOCK_WSL_OK=1이면<br>"WSL 없음" 흉내</div>
+  </div>
+  <p>
+    가짜 명령은 <b>환경변수(<code>MOCK_*</code>)를 읽고 시나리오에 맞는 응답</b>을 돌려주고,
+    받은 호출을 전부 <code>calls_*.log</code>에 기록합니다. 이 기록이 "스크립트가 실제로
+    뭘 하려고 했는지"의 증거가 됩니다.
+  </p>
+  <div class="callout">
+    <b>&#128161; 왜 mock이 .bat이 아니라 .exe인가?</b><br>
+    배치 파일에서 다른 <code>.bat</code>을 <code>call</code> 없이 부르면 제어가 넘어가서
+    돌아오지 않습니다(원본 스크립트가 그 자리에서 끝나버림). 진짜 <code>wsl.exe</code>처럼
+    행동하려면 mock도 <code>.exe</code>여야 합니다. 그래서 Windows에 기본 내장된 C# 컴파일러
+    (<code>csc.exe</code>)로 <code>mockstub.cs</code> 하나를 컴파일한 뒤,
+    <code>wsl.exe</code> / <code>reg.exe</code> / <code>powershell.exe</code> 등의 이름으로
+    복사합니다 — 자기 파일명을 보고 역할을 바꾸는 1인 다역 배우입니다.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>3중 격리 장치</h2>
+  <div class="grid2">
+    <div class="mini">
+      <b class="t">&#128737;&#65039; ① 명령 가로채기 (PATH)</b><br>
+      <code>wsl</code> <code>reg</code> <code>fltMC</code> <code>powershell</code>
+      <code>net</code> <code>taskkill</code> <code>timeout</code> — 시스템을 바꾸거나
+      읽는 명령은 전부 mock이 받습니다. 레지스트리도, WSL도, 실행 중인 Claude도 안전.
+    </div>
+    <div class="mini">
+      <b class="t">&#128193; ② 폴더 격리 (HOME / APPDATA)</b><br>
+      Windows 쪽은 <code>APPDATA</code>를 <code>_test\fake_appdata</code>로,
+      Ubuntu 쪽은 <code>HOME</code>을 <code>_test/home_U*</code>로 교체.
+      스크립트가 만드는 설정 파일·백업·SSH 키가 전부 가짜 폴더에 생깁니다.
+    </div>
+    <div class="mini">
+      <b class="t">&#128221; ③ 호출 기록 (calls log)</b><br>
+      모든 mock이 받은 호출을 <code>calls_S1.log</code> 같은 파일에 적습니다.
+      "wsl --install을 올바른 인자로 불렀나?" "terminate가 manage 뒤에 왔나?" 를
+      화면 출력이 아니라 <b>증거 파일</b>로 검증합니다.
+    </div>
+    <div class="mini">
+      <b class="t">&#127922; ④ (bash 전용) 설치 상태 변화</b><br>
+      "미설치"는 명령이 PATH에 <b>아예 없는</b> 상태로 표현하고, mock
+      <code>apt</code>/<code>nvm</code>/<code>npm</code>이 <b>설치되는 순간 mock 실행
+      파일을 생성</b>합니다. "설치 전엔 없다가 설치 후엔 있는" 흐름까지 재현됩니다.
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>스크립트별 실행 방법</h2>
+
+  <h3>&#128313; 1_windows_setup.bat — <code>runner.bat</code></h3>
+  <pre><code>cd /d D:\AI\__claude_initial_setup\_test
+runner.bat S1 &lt; in_S1.txt     :: 자동 입력으로 실행
+runner.bat S4                  :: 직접 타이핑하며 실행</code></pre>
+  <table>
+    <tr><th>시나리오</th><th>상황</th><th>기대 결과</th></tr>
+    <tr><td><code>S1</code></td><td>완전 새 PC (WSL 없음)</td><td>레지스트리 2건 → WSL 설치 → 재부팅 안내</td></tr>
+    <tr><td><code>S2</code></td><td>WSL만 있고 Ubuntu 없음</td><td>Ubuntu 설치 안내 → 종료</td></tr>
+    <tr><td><code>S3</code></td><td>root 계정만 존재</td><td>계정 생성 안내 → 기본 사용자 변경 → terminate</td></tr>
+    <tr><td><code>S4</code></td><td>일반 계정 존재</td><td>마운트 설정 → 스크립트 복사/실행 → 완료</td></tr>
+    <tr><td><code>S5</code></td><td>관리자 권한 없음</td><td>에러 + exit 1</td></tr>
+    <tr><td><code>S6</code></td><td>wsl.conf 이미 설정</td><td>마운트 단계 SKIP</td></tr>
+  </table>
+
+  <h3>&#128313; 3_mcp_setup.bat — <code>runner_mcp.bat</code></h3>
+  <pre><code>runner_mcp.bat M2 &lt; in_M2.txt</code></pre>
+  <table>
+    <tr><th>시나리오</th><th>상황</th><th>기대 결과</th></tr>
+    <tr><td><code>M1</code></td><td>관리자 권한 없음</td><td>에러 + exit 1</td></tr>
+    <tr><td><code>M2</code></td><td>Claude 있음, 설정 없음</td><td>새 config 생성 (JSON 검증!)</td></tr>
+    <tr><td><code>M3</code></td><td>MCP 기설정, n 응답</td><td>현 설정 유지 + exit 0</td></tr>
+    <tr><td><code>M4</code></td><td>preferences 있는 config, y 응답</td><td>백업 → PowerShell 병합</td></tr>
+    <tr><td><code>M5 0</code></td><td>Claude 미설치, 설치 안 함</td><td>재확인 실패 → exit 1</td></tr>
+    <tr><td><code>M5 1</code></td><td>미설치 → 대기 중 설치됨</td><td>재확인 성공 → 완료</td></tr>
+  </table>
+
+  <h3>&#128313; 2_ubuntu_setup.sh — <code>runner_sh.sh</code> (WSL에서)</h3>
+  <pre><code>cd /mnt/d/AI/__claude_initial_setup/_test
+bash runner_sh.sh U1 &lt; in_U1.txt</code></pre>
+  <table>
+    <tr><th>시나리오</th><th>상황</th><th>기대 결과</th></tr>
+    <tr><td><code>U1</code></td><td>완전 새 Ubuntu</td><td>apt→nvm→node→claude→git→gh→토큰→MCP→SSH 키 전체 경로</td></tr>
+    <tr><td><code>U2</code></td><td>전부 설치됨</td><td>13단계 전부 SKIP</td></tr>
+    <tr><td><code>U2b</code></td><td>토큰이 .bashrc에만</td><td>재입력 요구 없이 인식</td></tr>
+    <tr><td><code>U3</code></td><td>첫 질문에서 n</td><td>취소 + exit 0</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">5</span>입력 자동화 — in_*.txt 파일</h2>
+  <p>
+    스크립트가 사람에게 묻는 질문들(Enter, y/n, 사용자명…)을 파일로 미리 준비해서
+    <code>&lt; in_S1.txt</code> 로 흘려넣습니다. 규칙이 cmd와 bash에서 다릅니다:
+  </p>
+  <table>
+    <tr><th></th><th>cmd 배치 (.bat)</th><th>bash (.sh)</th></tr>
+    <tr><td>한 줄 입력</td><td><code>set /p</code> → 한 줄 소비 (CRLF 필수)</td><td><code>read</code> → 한 줄 소비</td></tr>
+    <tr><td>아무 키나</td><td><code>pause</code> → <b>정확히 1글자</b>만 소비</td><td>(해당 없음)</td></tr>
+    <tr><td>주의</td><td>파이프(<code>printf | cmd</code>)는 버퍼를 통째로 삼킴 → <b>반드시 <code>&lt; 파일</code> 사용</b></td><td>줄 단위라 신경 쓸 것 없음</td></tr>
+  </table>
+  <p>예: S3(root 계정) 입력 파일의 구조 —</p>
+  <pre><code>(빈 줄)      ← "Ready to start?" 에서 Enter
+testuser     ← 생성할 사용자명
+ZZZZ         ← pause 4번이 Z를 한 글자씩 먹음</code></pre>
+</section>
+
+<section>
+  <h2><span class="num">6</span>결과 확인 3종 세트</h2>
+  <table>
+    <tr><th>확인 대상</th><th>방법</th><th>무엇을 보나</th></tr>
+    <tr><td>&#9461; 화면 출력</td><td>실행 결과 읽기</td><td>각 STEP의 [OK]/[SKIP]/[ERROR] 분기가 시나리오와 일치하는가</td></tr>
+    <tr><td>&#9462; 호출 기록</td><td><code>type calls_S1.log</code></td><td>mock이 받은 명령과 인자 — 예: <code>wsl --manage</code> 뒤에 <code>--terminate</code>가 왔는가</td></tr>
+    <tr><td>&#9463; 생성 파일</td><td><code>fake_appdata\</code>, <code>home_U1/</code> 열기</td><td>config JSON이 유효한가, 백업이 생겼나, SSH 키 권한이 600인가</td></tr>
+  </table>
+  <div class="callout yellow">
+    <b>&#9888;&#65039; 화면의 "✅ 완료"를 믿지 마세요.</b>
+    이번 테스트에서 잡은 가장 위험한 버그들은 전부 <b>"성공처럼 보이는 실패"</b>였습니다 —
+    화면엔 ✅가 떴지만 JSON엔 깨진 명령이 저장됐고, SSH 키는 만들어지지도 않았습니다.
+    생성 파일과 호출 기록까지 봐야 진짜 검증입니다.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">7</span>이 방법으로 잡은 버그들 (2026-06-10)</h2>
+  <table>
+    <tr><th>스크립트</th><th>버그</th><th>심각도</th></tr>
+    <tr><td rowspan="2">1_windows_setup.bat</td>
+        <td><code>findstr "FOUND"</code>가 NOTFOUND와 매칭 → Ubuntu 미설치를 설치됨으로 오판</td>
+        <td><span class="pill bad">치명적</span></td></tr>
+    <tr><td>Enter만 쳐도 로그가 C:\로 폴백 (stale errorlevel)</td>
+        <td><span class="pill warn">중간</span></td></tr>
+    <tr><td rowspan="4">3_mcp_setup.bat</td>
+        <td>LF 줄 끝 + 한글/박스문자 → 줄이 명령으로 오인 실행</td>
+        <td><span class="pill bad">치명적</span></td></tr>
+    <tr><td>JSON에 <code>^&amp;^&amp;</code> 리터럴 저장 → MCP 서버 기동 실패</td>
+        <td><span class="pill bad">치명적</span></td></tr>
+    <tr><td>AUMID의 <code>!</code> 소실 → Claude 재시작 조용히 실패</td>
+        <td><span class="pill warn">중간</span></td></tr>
+    <tr><td>블록 안 <code>::</code> 주석 / stale <code>%errorLevel%</code></td>
+        <td><span class="pill warn">중간</span></td></tr>
+    <tr><td rowspan="2">2_ubuntu_setup.sh</td>
+        <td>~/.ssh 없으면 ssh-keygen 실패하는데 "✅ 생성 완료" 표시</td>
+        <td><span class="pill bad">치명적</span></td></tr>
+    <tr><td>.bashrc의 토큰을 재실행 시 인식 못 함 (비대화형 가드)</td>
+        <td><span class="pill warn">중간</span></td></tr>
+  </table>
+  <p style="color:var(--muted);font-size:.9em">상세 내역과 수정 방법: <code>history.md</code> 5~7단계 참고</p>
+</section>
+
+<section>
+  <h2><span class="num">8</span>한계 — 이것까지는 검증 못 합니다</h2>
+  <ul>
+    <li><b>진짜 설치 거동</b>: <code>wsl --install</code>의 재부팅·OOBE 타이밍, 실제 네트워크 다운로드 — Hyper-V VM에서만 가능</li>
+    <li><b>cmd 내장 명령</b>: <code>start</code>는 PATH로 가로챌 수 없음 (브라우저 여는 분기는 sandbox 사본에서 해당 줄을 echo로 바꿔 테스트)</li>
+    <li><b>외부 환경값</b>: <code>/var/cache/apt</code> 같은 시스템 경로는 격리 밖 (S1 점검에 실제 값이 보임)</li>
+    <li><b>AUMID 정확성</b>: <code>Claude_pzs8sxrjxfjjc!Claude</code>가 모든 설치에서 같은지는 실기기 확인 필요</li>
+  </ul>
+  <div class="callout">
+    <b>&#128214; 한 줄 요약</b> — 진짜 명령 대신 가짜를 PATH 앞에 세워두고, 가짜 폴더에서,
+    미리 적어둔 답변으로 스크립트를 끝까지 달리게 한 뒤, <b>화면·호출 기록·생성 파일</b>
+    세 가지로 채점한다.
+  </div>
+</section>
+
+<footer>
+  Claude Code 초기 세팅 테스트 하네스 · <code>D:\AI\__claude_initial_setup\_test\</code> · 2026-06-10
+</footer>
+
+</div>
+</body>
+</html>
